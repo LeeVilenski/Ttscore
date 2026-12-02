@@ -373,3 +373,14 @@ i.res.D { background: var(--draw); }
   padding: 14px 0 6px; font-weight: 800; font-size: 16px; color: var(--text); text-align: left;
 }
 .weekHead .small { color: var(--link); font-weight: 600; }
+
+/* ---- removing guests ---- */
+.chip.remove { color: var(--loss); border-color: var(--loss); border-style: dashed; }
+.chip.remove.on { background: var(--loss); border-color: var(--loss); color: #fff; }
+.confirmRow {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  margin-top: 10px; padding: 10px 12px; background: var(--err-bg); border-left: 4px solid var(--loss);
+}
+.removeGuest { margin-top: 4px; text-align: center; }
+.removeGuest .confirmRow { text-align: left; }
+.removeGuest .link { color: var(--loss); }

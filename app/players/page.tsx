@@ -14,7 +14,7 @@ export default function PlayersPage() {
   const rows = useMemo(() => table(sessions, "all"), [sessions]);
   const everyone = useMemo(() => filterSessions(data, null, guests), [data, guests]);
 
-  const ids = data.players.filter((pl) => guests || !pl.guest).map((pl) => pl.id);
+  const ids = data.players.filter((pl) => !pl.hidden && (guests || !pl.guest)).map((pl) => pl.id);
   const list = ids
     .map((id) => {
       const r = rows.find((r) => r.id === id);

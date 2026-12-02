@@ -1,4 +1,5 @@
-export type Player = { id: string; name: string; guest?: boolean };
+/** hidden: a removed guest who has results — kept so old matches still show their name and stay off the tables. */
+export type Player = { id: string; name: string; guest?: boolean; hidden?: boolean };
 
 /** One matchup with its final score, e.g. Ed v Ryan 5–4. Doubles sides have 2 players. */
 export type Match = {
