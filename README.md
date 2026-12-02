@@ -9,3 +9,5 @@ Score tracker for lunchtime table tennis. Next.js on Vercel, results stored as o
 ## Env vars
 - `BLOB_READ_WRITE_TOKEN` (added by connecting the Blob store)
 - `ADMIN_PIN` (group PIN required to log or delete results)
+
+Live at https://ttscore.vercel.app
