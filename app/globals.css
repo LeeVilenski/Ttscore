@@ -101,7 +101,7 @@ table.t th:first-child, table.t td:first-child { text-align: left; }
 table.t td.name { font-weight: 700; }
 table.t td.pct { font-weight: 800; }
 .pos { display: inline-block; width: 18px; color: var(--muted); font-weight: 600; }
-.form { display: inline-flex; gap: 2px; }
+.form { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
 .form i { width: 7px; height: 7px; border-radius: 2px; background: #c0392b; display: inline-block; }
 .form i.W { background: var(--accent-2); }
 
@@ -115,3 +115,33 @@ table.t td.pct { font-weight: 800; }
 .crown { color: var(--gold); }
 .err { background: #4a1d1d; border: 1px solid #7a2c2c; color: #ffd6d6; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; }
 .empty { text-align: center; padding: 28px 10px; color: var(--muted); }
+
+/* ---- quick add ---- */
+.chip.big { padding: 12px 18px; font-size: 17px; }
+.chip.ghost { background: transparent; border-style: dashed; color: var(--muted); }
+input.date { padding: 6px 8px; font-size: 14px; }
+.scoreRow {
+  display: grid; grid-template-columns: 1fr 58px 12px 58px 1fr auto; gap: 8px; align-items: center;
+  padding: 10px 0; border-top: 1px solid var(--line);
+}
+.scoreRow:first-of-type { border-top: 0; }
+.scoreRow .side { font-weight: 700; line-height: 1.2; }
+.scoreRow .side.left { text-align: right; }
+.scoreRow .dash { text-align: center; color: var(--muted); font-weight: 700; }
+.scoreRow .x { background: none; border: 0; color: var(--muted); font-size: 16px; padding: 4px; }
+input.score {
+  width: 58px; height: 56px; text-align: center; font-size: 26px; font-weight: 800;
+  background: var(--panel-2); border: 2px solid var(--line); border-radius: 12px; padding: 0;
+}
+input.score:focus { outline: none; border-color: var(--accent-2); }
+.bagelRow { grid-column: 1 / -1; display: flex; justify-content: space-between; }
+.bagelBtn { background: transparent; border: 1px dashed var(--line); border-radius: 8px; padding: 4px 10px; color: var(--muted); }
+.bagelBtn.on { border-style: solid; border-color: var(--gold); color: var(--gold); }
+.builder { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.form i.D { background: var(--muted); }
+ul.results { list-style: none; padding: 0; margin: 10px 0 0; }
+ul.results li { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; }
+ul.results li b { font-variant-numeric: tabular-nums; min-width: 40px; text-align: center; }
+ul.results .win { font-weight: 700; }
+.btn.small { padding: 6px 12px; font-size: 14px; }
+.when { font-weight: 700; }

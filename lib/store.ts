@@ -13,7 +13,16 @@ const SEED: Data = {
   sessions: [],
 };
 
+// Without a Blob token (local dev), keep data in a local JSON file instead.
+const LOCAL = !process.env.BLOB_READ_WRITE_TOKEN;
+const LOCAL_FILE = ".data.json";
+
 export async function readData(): Promise<{ data: Data; etag?: string }> {
+  if (LOCAL) {
+    const fs = await import("node:fs/promises");
+    const text = await fs.readFile(LOCAL_FILE, "utf8").catch(() => null);
+    return { data: text ? (JSON.parse(text) as Data) : structuredClone(SEED) };
+  }
   const res = await get(PATH, { access: "private", useCache: false });
   if (!res || res.statusCode !== 200) return { data: structuredClone(SEED) };
   const text = await new Response(res.stream).text();
@@ -25,6 +34,11 @@ export async function updateData(mutate: (d: Data) => void): Promise<Data> {
   for (let attempt = 0; attempt < 4; attempt++) {
     const { data, etag } = await readData();
     mutate(data);
+    if (LOCAL) {
+      const fs = await import("node:fs/promises");
+      await fs.writeFile(LOCAL_FILE, JSON.stringify(data, null, 2));
+      return data;
+    }
     try {
       await put(PATH, JSON.stringify(data), {
         access: "private",
@@ -40,9 +54,4 @@ export async function updateData(mutate: (d: Data) => void): Promise<Data> {
     }
   }
   throw new Error("Busy, please try again");
-}
-
-export function checkPin(pin: unknown): boolean {
-  const expected = process.env.ADMIN_PIN;
-  return !!expected && typeof pin === "string" && pin === expected;
 }

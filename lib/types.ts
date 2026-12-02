@@ -1,12 +1,13 @@
 export type Player = { id: string; name: string; guest?: boolean };
 
-export type Side = "a" | "b";
-
-export type Game = {
-  a: string[]; // player ids on side A (1 for singles, 2 for doubles)
+/** One matchup with its final score, e.g. Ed v Ryan 5–4. Doubles sides have 2 players. */
+export type Match = {
+  a: string[];
   b: string[];
-  w: Side; // winning side
-  bagel?: boolean; // won 11–0
+  sa: number; // games won by side A
+  sb: number; // games won by side B
+  ba?: number; // bagels (11–0 games) won by side A
+  bb?: number; // bagels won by side B
 };
 
 export type Format = "singles" | "threeway" | "doubles" | "custom";
@@ -16,7 +17,7 @@ export type Session = {
   date: string; // YYYY-MM-DD
   format: Format;
   players: string[];
-  games: Game[];
+  matches: Match[];
   createdAt: string;
 };
 
