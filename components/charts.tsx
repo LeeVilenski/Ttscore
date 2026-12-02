@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** Categorical slots, fixed order (validated for CVD separation on the dark surface). */
-export const SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
-export const OVERFLOW = "#5f7184"; // players past the 8th slot share one neutral
+/** Categorical slots, fixed order (validated for CVD separation on the white surface). */
+export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+export const OVERFLOW = "#8a8f98"; // players past the 8th slot share one neutral
 
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);

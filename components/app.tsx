@@ -88,19 +88,25 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <DataCtx.Provider value={{ data, name, color, call, error, setError, flash, periods, guests, setGuests }}>
-      <div className="wrap">
-        <header className="top">
-          <h1><Link href="/table"><i className="ball" aria-hidden />Lunchtime <span>TT</span></Link></h1>
-          <span className={toast ? "toast" : "muted small"}>{toast || (data ? `${data.sessions.length} sessions` : "Loading…")}</span>
-        </header>
-        {error && <div className="err">{error}</div>}
-        {data && children}
-        <nav className="tabs">
+      <header className="mast">
+        <div className="mastIn">
+          <h1><Link href="/table"><i className="ball" aria-hidden />Lunchtime<span>TT</span></Link></h1>
+          <span className={toast ? "toast" : "mastMeta"}>
+            {toast || (data ? <>{data.sessions.length} sessions · <b>{data.players.filter((p) => !p.guest).length}</b> players</> : "Loading…")}
+          </span>
+        </div>
+      </header>
+      <nav className="tabs">
+        <div className="tabsIn">
           {tabs.map((t) => (
             <Link key={t.href} href={t.href} className={`${active(t.href) ? "on" : ""} ${t.href === "/" ? "add" : ""}`}>{t.label}</Link>
           ))}
-        </nav>
-      </div>
+        </div>
+      </nav>
+      <main className="wrap">
+        {error && <div className="err">{error}</div>}
+        {data && children}
+      </main>
     </DataCtx.Provider>
   );
 }
@@ -173,7 +179,7 @@ export function useGuests() {
 
 /** Last-5 form dots. */
 export function Form({ form }: { form: ("W" | "D" | "L")[] }) {
-  return <div className="form" title="Last 5 matches">{form.map((f, j) => <i key={j} className={f} />)}</div>;
+  return <div className="form" title="Last 5 matches">{form.map((f, j) => <i key={j} className={f}>{f}</i>)}</div>;
 }
 
 export const pct = (x: number) => Math.round(x * 100);
