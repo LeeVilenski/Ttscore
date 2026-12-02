@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useMemo } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import { currentRun, filterSessions, isDoubles, playerMatches, rivals, table, titles, trendBuckets, byPeriod } from "@/lib/stats";
 import { shortLabel } from "@/lib/periods";
 import { LineChart } from "@/components/charts";
@@ -10,7 +10,9 @@ import { Back, Form, PeriodPicker, dayLabel, pct, today, useApp, useGuests, useP
 
 export default function PlayerPage() {
   const { id } = useParams<{ id: string }>();
-  const { data: d, name, color } = useApp();
+  const { data: d, name, color, call, setError, flash } = useApp();
+  const router = useRouter();
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const data = d!;
   const p = usePeriod("player", "all");
   const [guests, guestBox] = useGuests();
@@ -39,6 +41,14 @@ export default function PlayerPage() {
 
   if (!data.players.some((pl) => pl.id === id)) return <div className="card empty">No such player. <Link href="/players">Back to players</Link></div>;
   const label = (ids: string[]) => ids.map(name).join(" & ");
+  const me = data.players.find((pl) => pl.id === id)!;
+  const removeGuest = async () => {
+    try {
+      await call("DELETE", `/api/players/${id}`);
+      flash("Guest removed");
+      router.push("/players");
+    } catch (e) { setError((e as Error).message); }
+  };
   const when = p.period === "all" ? "" : ` in ${p.label}`;
 
   return (
@@ -134,6 +144,22 @@ export default function PlayerPage() {
             <Link className="link small" href={`/history?player=${id}`}>All {name(id)}&apos;s results in History ›</Link>
           </div>
         </>
+      )}
+
+      {me.guest && !me.hidden && (
+        <div className="removeGuest">
+          {confirmRemove ? (
+            <div className="confirmRow">
+              <span>Remove guest <b>{name(id)}</b>? <span className="muted small">{data.sessions.some((s) => s.players.includes(id)) ? "Their past results stay in History and off the tables." : "They haven't played yet."}</span></span>
+              <span className="row">
+                <button className="btn ghost small" onClick={() => setConfirmRemove(false)}>Cancel</button>
+                <button className="btn primary small" onClick={removeGuest}>Remove</button>
+              </span>
+            </div>
+          ) : (
+            <button className="link small" onClick={() => setConfirmRemove(true)}>Remove guest</button>
+          )}
+        </div>
       )}
     </>
   );

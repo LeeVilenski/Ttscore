@@ -45,7 +45,7 @@ export default function HistoryPage() {
     router.push("/table");
   };
   const label = (ids: string[]) => ids.map(name).join(" & ");
-  const played = data.players.filter((p) => data.sessions.some((s) => s.players.includes(p.id)));
+  const played = data.players.filter((p) => !p.hidden && data.sessions.some((s) => s.players.includes(p.id)));
 
   return (
     <>

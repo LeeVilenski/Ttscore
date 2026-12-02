@@ -44,6 +44,8 @@ export default function AddPage() {
   const [draft, setDraftState] = useState<Draft>(newDraft);
   const [guestName, setGuestName] = useState("");
   const [showGuest, setShowGuest] = useState(false);
+  const [editGuests, setEditGuests] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [builder, setBuilder] = useState<Sides | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -114,7 +116,19 @@ export default function AddPage() {
 
   const label = (ids: string[]) => ids.map(name).join(" & ");
   const regulars = data.players.filter((p) => !p.guest);
-  const guests = data.players.filter((p) => p.guest);
+  const guests = data.players.filter((p) => p.guest && !p.hidden);
+
+  const removeGuest = async (id: string) => {
+    setBusy(true);
+    try {
+      await call("DELETE", `/api/players/${id}`);
+      if (draft.players.includes(id)) setDraft({ ...draft, players: draft.players.filter((p) => p !== id) });
+      flash("Guest removed");
+      if (guests.length <= 1) setEditGuests(false);
+    } catch (e) { setError((e as Error).message); }
+    setRemoving(null);
+    setBusy(false);
+  };
 
   const cycle = (id: string) => {
     if (!builder) return;
@@ -135,11 +149,28 @@ export default function AddPage() {
           {regulars.map((p) => (
             <button key={p.id} className={`chip big ${draft.players.includes(p.id) ? "on" : ""}`} onClick={() => toggle(p.id)}>{p.name}</button>
           ))}
-          {guests.map((p) => (
+          {guests.map((p) => editGuests ? (
+            <button key={p.id} className={`chip guest remove ${removing === p.id ? "on" : ""}`} aria-label={`Remove ${p.name}`} onClick={() => setRemoving(p.id)}>✕ {p.name}</button>
+          ) : (
             <button key={p.id} className={`chip guest ${draft.players.includes(p.id) ? "on" : ""}`} onClick={() => toggle(p.id)}>{p.name}</button>
           ))}
-          {!showGuest && <button className="chip ghost" onClick={() => setShowGuest(true)}>+ Guest</button>}
+          {!showGuest && !editGuests && <button className="chip ghost" onClick={() => setShowGuest(true)}>+ Guest</button>}
         </div>
+        {removing ? (
+          <div className="confirmRow">
+            <span>Remove <b>{name(removing)}</b>?{" "}
+              <span className="muted small">{data.sessions.some((s) => s.players.includes(removing)) ? "Their past results stay in History." : "They haven't played yet."}</span>
+            </span>
+            <span className="row">
+              <button className="btn ghost small" onClick={() => setRemoving(null)}>Cancel</button>
+              <button className="btn primary small" disabled={busy} onClick={() => removeGuest(removing)}>Remove</button>
+            </span>
+          </div>
+        ) : guests.length > 0 && !showGuest && (
+          <button className="link small" style={{ marginTop: 8 }} onClick={() => setEditGuests(!editGuests)}>
+            {editGuests ? "Done" : "Remove guests"}
+          </button>
+        )}
         {showGuest && (
           <form className="row" style={{ marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); addGuest(); }}>
             <input type="text" autoFocus placeholder="Guest's name" value={guestName} onChange={(e) => setGuestName(e.target.value)} />

@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   let id = "";
   const data = await updateData((d) => {
     const existing = d.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
-    if (existing) { id = existing.id; return; }
+    if (existing) { id = existing.id; delete existing.hidden; return; } // re-adding a removed guest brings them back
     const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "guest";
     id = base;
     for (let n = 2; d.players.some((p) => p.id === id); n++) id = `${base}-${n}`;
