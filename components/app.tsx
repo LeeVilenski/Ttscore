@@ -91,9 +91,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="mast">
         <div className="mastIn">
           <h1><Link href="/table"><i className="ball" aria-hidden />Lunchtime<span>TT</span></Link></h1>
-          <span className={toast ? "toast" : "mastMeta"}>
-            {toast || (data ? <>{data.sessions.length} sessions · <b>{data.players.filter((p) => !p.guest).length}</b> players</> : "Loading…")}
-          </span>
+          <div className="mastRight">
+            <span className={toast ? "toast" : "mastMeta"}>{toast || (data ? `${data.sessions.length} sessions` : "Loading…")}</span>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <nav className="tabs">
@@ -108,6 +109,38 @@ export function AppShell({ children }: { children: ReactNode }) {
         {data && children}
       </main>
     </DataCtx.Provider>
+  );
+}
+
+/* ---------------- Theme ---------------- */
+
+type Theme = "auto" | "light" | "dark";
+const NEXT_THEME: Record<Theme, Theme> = { auto: "light", light: "dark", dark: "auto" };
+
+/** Masthead button cycling Auto (follow the phone) → Light → Dark, remembered on this device. */
+function ThemeToggle() {
+  const [theme, setTheme] = useState<Theme>("auto");
+  useEffect(() => {
+    try {
+      const t = localStorage.getItem("tt-theme");
+      if (t === "light" || t === "dark") setTheme(t);
+    } catch {}
+  }, []);
+  const pick = (t: Theme) => {
+    setTheme(t);
+    if (t === "auto") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = t;
+    try {
+      if (t === "auto") localStorage.removeItem("tt-theme");
+      else localStorage.setItem("tt-theme", t);
+    } catch {}
+  };
+  const icon = theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐";
+  const label = theme === "auto" ? "Auto" : theme === "light" ? "Light" : "Dark";
+  return (
+    <button className="themeBtn" onClick={() => pick(NEXT_THEME[theme])} aria-label={`Theme: ${label}. Tap to change.`} title="Theme: Auto follows your phone">
+      <span aria-hidden>{icon}</span>{label}
+    </button>
   );
 }
 

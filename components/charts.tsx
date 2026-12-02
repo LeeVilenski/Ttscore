@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** Categorical slots, fixed order (validated for CVD separation on the white surface). */
-export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
-export const OVERFLOW = "#8a8f98"; // players past the 8th slot share one neutral
+/**
+ * Categorical slots, fixed order. The hex values live in globals.css (--s1…--s8) so light and dark
+ * each get their own validated steps; players past the 8th slot share one neutral.
+ */
+export const SERIES = Array.from({ length: 8 }, (_, i) => `var(--s${i + 1})`);
+export const OVERFLOW = "var(--s-other)";
 
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
@@ -99,10 +102,10 @@ export function LineChart({ labels, series, unit = "%" }: { labels: string[]; se
             if (cur) segs.push(cur);
             return (
               <g key={s.id}>
-                {segs.map((d, i) => <path key={i} d={d} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" />)}
+                {segs.map((d, i) => <path key={i} d={d} fill="none" style={{ stroke: s.color }} strokeWidth={2} strokeLinejoin="round" />)}
                 {s.values.map((v, i) =>
                   v == null ? null : (
-                    <circle key={i} cx={x(i)} cy={y(v)} r={hover === i ? 5 : 3.5} fill={s.color} stroke="var(--panel)" strokeWidth={2} />
+                    <circle key={i} cx={x(i)} cy={y(v)} r={hover === i ? 5 : 3.5} style={{ fill: s.color, stroke: "var(--panel)" }} strokeWidth={2} />
                   )
                 )}
               </g>
@@ -166,7 +169,7 @@ export function BarChart({ labels, values, color = SERIES[0], unit }: { labels: 
             if (!v) return null;
             const h = base - y(v), r = Math.min(4, h, bw / 2), l = x(i) - bw / 2;
             return (
-              <path key={i} fill={color}
+              <path key={i} style={{ fill: color }}
                 d={`M${l},${base}V${base - h + r}Q${l},${base - h} ${l + r},${base - h}H${l + bw - r}Q${l + bw},${base - h} ${l + bw},${base - h + r}V${base}Z`} />
             );
           })}
