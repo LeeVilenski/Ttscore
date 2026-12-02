@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Data, Format, Match, Session } from "@/lib/types";
 import { FORMAT_LABEL } from "@/lib/types";
+import { periodLabel, periodStart, range, shift, type Gran } from "@/lib/periods";
+import StatsTab from "@/components/StatsTab";
 import {
-  filterSessions, formatsFor, headToHead, matchups, partnerships, sessionResult, sidesKey, table,
+  champion, filterSessions, formatsFor, headToHead, matchups, partnerships, sessionResult, sidesKey, table,
   type Kind, type Sides,
 } from "@/lib/stats";
 
-type Tab = "add" | "table" | "history";
+type Tab = "add" | "table" | "stats" | "history";
 type Score = { sa: string; sb: string; ba: number; bb: number };
 type Draft = {
   players: string[];
@@ -83,10 +85,12 @@ export default function Home() {
       {error && <div className="err">{error}</div>}
       {data && tab === "add" && <AddTab data={data} name={name} call={call} setError={setError} saved={saved} />}
       {data && tab === "table" && <TableTab data={data} name={name} />}
+      {data && tab === "stats" && <StatsTab data={data} name={name} today={today()} />}
       {data && tab === "history" && <HistoryTab data={data} name={name} call={call} setError={setError} />}
       <nav className="tabs">
         <button className={tab === "add" ? "on" : ""} onClick={() => setTab("add")}>+ Add</button>
         <button className={tab === "table" ? "on" : ""} onClick={() => setTab("table")}>Table</button>
+        <button className={tab === "stats" ? "on" : ""} onClick={() => setTab("stats")}>Stats</button>
         <button className={tab === "history" ? "on" : ""} onClick={() => setTab("history")}>History</button>
       </nav>
     </div>
@@ -282,30 +286,53 @@ function AddTab({ data, name, call, setError, saved }: {
 /* ---------------- Table ---------------- */
 
 function TableTab({ data, name }: { data: Data; name: (id: string) => string }) {
-  const years = useMemo(() => {
-    const ys = new Set(data.sessions.map((s) => s.date.slice(0, 4)));
-    ys.add(today().slice(0, 4));
-    return [...ys].sort().reverse();
-  }, [data]);
-  const latestWithGames = years.find((y) => data.sessions.some((s) => s.date.startsWith(y))) ?? years[0];
-  const [season, setSeason] = useState<string>(latestWithGames);
+  const now = today();
+  // Open on the period holding the most recent result, so the table isn't empty on a Monday.
+  const anchor = data.sessions.map((s) => s.date).filter((d) => d <= now).sort().pop() ?? now;
+  const [period, setPeriod] = useState<Gran | "all">("year");
+  const [start, setStart] = useState(() => periodStart(anchor, "year"));
+  const pick = (p: Gran | "all") => {
+    setPeriod(p);
+    if (p !== "all") setStart(periodStart(anchor, p));
+  };
   const [kind, setKind] = useState<Kind>("all");
   const [guests, setGuests] = useState(false);
   const hasGuests = data.players.some((p) => p.guest);
 
-  const sessions = useMemo(() => filterSessions(data, season, guests), [data, season, guests]);
+  const sessions = useMemo(
+    () => filterSessions(data, period === "all" ? null : range(start, period), guests),
+    [data, period, start, guests]
+  );
   const rows = useMemo(() => table(sessions, kind), [sessions, kind]);
   const h2h = useMemo(() => headToHead(sessions), [sessions]);
   const pairs = useMemo(() => partnerships(sessions), [sessions]);
   const h2hPlayers = rows.map((r) => r.id).filter((id) => h2h[id]);
+  const champ = champion(table(sessions, "all"));
+  const matchCount = sessions.reduce((n, s) => n + s.matches.length, 0);
+  const dayCount = new Set(sessions.map((s) => s.date)).size;
+  const when = period === "all" ? "" : period === "year" ? ` in ${start.slice(0, 4)}` : period === "month" ? " this month" : " this week";
 
   return (
     <>
+      <div className="seg" style={{ marginBottom: 10 }}>
+        {(["week", "month", "year", "all"] as const).map((p) => (
+          <button key={p} className={period === p ? "on" : ""} onClick={() => pick(p)}>
+            {{ week: "Week", month: "Month", year: "Season", all: "All time" }[p]}
+          </button>
+        ))}
+      </div>
+      {period !== "all" && (
+        <div className="periodNav">
+          <button aria-label="Previous" onClick={() => setStart(shift(start, period, -1))}>‹</button>
+          <span>{period === "year" ? `${start.slice(0, 4)} season` : periodLabel(start, period)}</span>
+          <button aria-label="Next" disabled={shift(start, period, 1) > now} onClick={() => setStart(shift(start, period, 1))}>›</button>
+        </div>
+      )}
       <div className="row spread" style={{ marginBottom: 12 }}>
-        <select value={season} onChange={(e) => setSeason(e.target.value)}>
-          {years.map((y) => <option key={y} value={y}>{y} season</option>)}
-          <option value="all">All time</option>
-        </select>
+        <span className="small muted">
+          {matchCount ? `${matchCount} match${matchCount === 1 ? "" : "es"} · ${dayCount} day${dayCount === 1 ? "" : "s"}` : ""}
+          {champ && <> · <span className="crown">👑</span> {name(champ.id)}</>}
+        </span>
         {hasGuests && (
           <label className="row small muted">
             <input type="checkbox" checked={guests} onChange={(e) => setGuests(e.target.checked)} /> Include guests
@@ -322,7 +349,7 @@ function TableTab({ data, name }: { data: Data; name: (id: string) => string }) 
           ))}
         </div>
         {rows.length === 0 ? (
-          <div className="empty">No results yet{season !== "all" ? ` in ${season}` : ""}.</div>
+          <div className="empty">No results{when}.</div>
         ) : (
           <table className="t">
             <thead>

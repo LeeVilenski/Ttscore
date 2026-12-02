@@ -1,4 +1,5 @@
 import type { Data, Format, Match, Session } from "./types";
+import { periodStart, type Gran } from "./periods";
 
 export type Sides = { a: string[]; b: string[] };
 
@@ -59,10 +60,11 @@ export type Row = {
 
 export type Kind = "all" | "singles" | "doubles";
 
-export function filterSessions(data: Data, season: string, includeGuests: boolean): Session[] {
+/** Sessions dated in [from, to) (either end optional), with guests stripped unless included. */
+export function filterSessions(data: Data, span: { from?: string; to?: string } | null, includeGuests: boolean): Session[] {
   const guests = new Set(data.players.filter((p) => p.guest).map((p) => p.id));
   return data.sessions
-    .filter((s) => season === "all" || s.date.startsWith(season))
+    .filter((s) => !span || ((!span.from || s.date >= span.from) && (!span.to || s.date < span.to)))
     .map((s) =>
       includeGuests
         ? s
@@ -145,4 +147,75 @@ export function partnerships(sessions: Session[]) {
   return [...map.values()]
     .filter((e) => e.won + e.lost > 0)
     .sort((x, y) => y.won / (y.won + y.lost) - x.won / (x.won + x.lost) || y.won - x.won);
+}
+
+/** Top of a table, or null when the top two can't be separated. */
+export function champion(rows: Row[]): Row | null {
+  const [a, b] = rows;
+  if (!a || !a.played) return null;
+  if (b && b.pct === a.pct && b.gamesFor === a.gamesFor) return null;
+  return a;
+}
+
+export type PeriodStats = { start: string; rows: Row[]; matches: number; days: number; champ: Row | null };
+
+/** Table for each period (keys from lastN), so trends can be charted week by week or month by month. */
+export function byPeriod(sessions: Session[], g: Gran, starts: string[]): PeriodStats[] {
+  const groups = new Map<string, Session[]>(starts.map((k) => [k, []]));
+  for (const s of sessions) groups.get(periodStart(s.date, g))?.push(s);
+  return starts.map((start) => {
+    const ss = groups.get(start)!;
+    const rows = table(ss, "all");
+    return {
+      start, rows, champ: champion(rows),
+      matches: ss.reduce((n, s) => n + s.matches.length, 0),
+      days: new Set(ss.map((s) => s.date)).size,
+    };
+  });
+}
+
+export type Records = {
+  streak: { id: string; n: number } | null; // longest run of match wins
+  current: { id: string; n: number; res: "W" | "L" }[]; // current run per player
+  biggest: { m: Match; date: string } | null; // widest winning margin
+  bestDay: { id: string; games: number; date: string } | null; // most games won in one day
+  bagels: { id: string; n: number } | null; // most bagels given
+  attendance: { id: string; days: number }[];
+};
+
+export function records(sessions: Session[]): Records {
+  const run = new Map<string, { res: "W" | "L" | "D"; n: number }>();
+  let streak: Records["streak"] = null, biggest: Records["biggest"] = null, bestDay: Records["bestDay"] = null;
+  const bagels = new Map<string, number>();
+  const days = new Map<string, Set<string>>();
+  const dayGames = new Map<string, number>();
+  for (const s of sessions)
+    for (const m of s.matches) {
+      const margin = Math.abs(m.sa - m.sb);
+      if (margin && (!biggest || margin > Math.abs(biggest.m.sa - biggest.m.sb))) biggest = { m, date: s.date };
+      for (const [side, f, ag, bg] of [[m.a, m.sa, m.sb, m.ba ?? 0], [m.b, m.sb, m.sa, m.bb ?? 0]] as const)
+        for (const p of side) {
+          const res = f > ag ? "W" : f < ag ? "L" : "D";
+          const r = run.get(p);
+          const n = r && r.res === res ? r.n + 1 : 1;
+          run.set(p, { res, n });
+          if (res === "W" && (!streak || n > streak.n)) streak = { id: p, n };
+          bagels.set(p, (bagels.get(p) ?? 0) + bg);
+          (days.get(p) ?? days.set(p, new Set()).get(p)!).add(s.date);
+          const k = `${p}|${s.date}`;
+          const g = (dayGames.get(k) ?? 0) + f;
+          dayGames.set(k, g);
+          if (!bestDay || g > bestDay.games) bestDay = { id: p, games: g, date: s.date };
+        }
+    }
+  const topBagel = [...bagels].sort((a, b) => b[1] - a[1])[0];
+  return {
+    streak, biggest, bestDay,
+    bagels: topBagel && topBagel[1] > 0 ? { id: topBagel[0], n: topBagel[1] } : null,
+    current: [...run]
+      .filter(([, r]) => r.res !== "D" && r.n > 1)
+      .map(([id, r]) => ({ id, n: r.n, res: r.res as "W" | "L" }))
+      .sort((a, b) => (a.res === b.res ? b.n - a.n : a.res === "W" ? -1 : 1)),
+    attendance: [...days].map(([id, d]) => ({ id, days: d.size })).sort((a, b) => b.days - a.days),
+  };
 }
