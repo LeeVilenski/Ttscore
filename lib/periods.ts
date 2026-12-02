@@ -46,3 +46,10 @@ export function lastN(date: string, g: Gran, n: number): string[] {
   const end = periodStart(date, g);
   return Array.from({ length: n }, (_, i) => shift(end, g, i - n + 1));
 }
+
+/** Starts of every g-period overlapping [from, to), oldest first. */
+export function between(from: string, to: string, g: Gran): string[] {
+  const out: string[] = [];
+  for (let s = periodStart(from, g); s < to; s = shift(s, g, 1)) out.push(s);
+  return out;
+}

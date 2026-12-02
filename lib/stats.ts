@@ -1,5 +1,5 @@
 import type { Data, Format, Match, Session } from "./types";
-import { periodStart, type Gran } from "./periods";
+import { between, periodStart, type Gran } from "./periods";
 
 export type Sides = { a: string[]; b: string[] };
 
@@ -218,4 +218,75 @@ export function records(sessions: Session[]): Records {
       .sort((a, b) => (a.res === b.res ? b.n - a.n : a.res === "W" ? -1 : 1)),
     attendance: [...days].map(([id, d]) => ({ id, days: d.size })).sort((a, b) => b.days - a.days),
   };
+}
+
+/**
+ * Chart buckets for a span: months for a season or all time, weeks for a month.
+ * A single week is too short to chart, so it gets null.
+ */
+export function trendBuckets(sessions: Session[], span: { from: string; to: string; g: Gran | "all" }, now: string) {
+  if (span.g === "week") return null;
+  if (span.g === "month") return { g: "week" as Gran, starts: between(span.from, span.to, "week").filter((s) => s <= now) };
+  const first = sessions[0]?.date ?? now;
+  const from = span.g === "all" ? first : span.from;
+  const to = span.g === "all" || span.to > now ? now + "~" : span.to;
+  return { g: "month" as Gran, starts: between(from, to, "month").slice(-24) };
+}
+
+/** Every match a player was in, newest first, from their side of the table. */
+export function playerMatches(sessions: Session[], id: string) {
+  const out: { date: string; m: Match; mine: string[]; theirs: string[]; f: number; ag: number; res: "W" | "D" | "L" }[] = [];
+  for (const s of sessions)
+    for (const m of s.matches) {
+      const onA = m.a.includes(id), onB = m.b.includes(id);
+      if (!onA && !onB) continue;
+      const [mine, theirs, f, ag] = onA ? [m.a, m.b, m.sa, m.sb] : [m.b, m.a, m.sb, m.sa];
+      out.push({ date: s.date, m, mine, theirs, f, ag, res: f > ag ? "W" : f < ag ? "L" : "D" });
+    }
+  return out.reverse();
+}
+
+/** A player's opponents (singles) and partners (doubles), by games. */
+export function rivals(sessions: Session[], id: string) {
+  const opp = new Map<string, { id: string; won: number; lost: number; matches: number }>();
+  const par = new Map<string, { id: string; won: number; lost: number; matches: number }>();
+  for (const x of playerMatches(sessions, id)) {
+    if (!isDoubles(x.m)) {
+      const o = x.theirs[0];
+      const e = opp.get(o) ?? { id: o, won: 0, lost: 0, matches: 0 };
+      e.won += x.f; e.lost += x.ag; e.matches++;
+      opp.set(o, e);
+    } else
+      for (const p of x.mine)
+        if (p !== id) {
+          const e = par.get(p) ?? { id: p, won: 0, lost: 0, matches: 0 };
+          e.won += x.f; e.lost += x.ag; e.matches++;
+          par.set(p, e);
+        }
+  }
+  const byShare = (a: { won: number; lost: number }, b: { won: number; lost: number }) =>
+    b.won / (b.won + b.lost || 1) - a.won / (a.won + a.lost || 1);
+  return { opponents: [...opp.values()].sort(byShare), partners: [...par.values()].sort(byShare) };
+}
+
+/** Current run of wins or losses for a list of results (newest first). */
+export function currentRun(res: ("W" | "D" | "L")[]) {
+  const first = res[0];
+  if (!first || first === "D") return null;
+  let n = 0;
+  while (res[n] === first) n++;
+  return { res: first, n };
+}
+
+/** Number of weeks and months a player finished top of, among those within the sessions given. */
+export function titles(sessions: Session[], id: string) {
+  const count = (g: Gran) => {
+    const groups = new Map<string, Session[]>();
+    for (const s of sessions) {
+      const k = periodStart(s.date, g);
+      groups.set(k, [...(groups.get(k) ?? []), s]);
+    }
+    return [...groups.values()].filter((ss) => champion(table(ss, "all"))?.id === id).length;
+  };
+  return { weeks: count("week"), months: count("month") };
 }
