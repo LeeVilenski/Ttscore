@@ -88,20 +88,59 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <DataCtx.Provider value={{ data, name, color, call, error, setError, flash, periods, guests, setGuests }}>
-      <div className="wrap">
-        <header className="top">
-          <h1>Lunchtime <span>TT</span></h1>
-          <span className="muted small">{toast || (data ? `${data.sessions.length} sessions` : "Loading…")}</span>
-        </header>
+      <header className="mast">
+        <div className="mastIn">
+          <h1><Link href="/table"><i className="ball" aria-hidden />Lunchtime<span>TT</span></Link></h1>
+          <div className="mastRight">
+            <span className={toast ? "toast" : "mastMeta"}>{toast || (data ? `${data.sessions.length} sessions` : "Loading…")}</span>
+            <ThemeToggle />
+          </div>
+        </div>
+      </header>
+      <nav className="tabs">
+        <div className="tabsIn">
+          {tabs.map((t) => (
+            <Link key={t.href} href={t.href} className={`${active(t.href) ? "on" : ""} ${t.href === "/" ? "add" : ""}`}>{t.label}</Link>
+          ))}
+        </div>
+      </nav>
+      <main className="wrap">
         {error && <div className="err">{error}</div>}
         {data && children}
-        <nav className="tabs">
-          {tabs.map((t) => (
-            <Link key={t.href} href={t.href} className={active(t.href) ? "on" : ""}>{t.label}</Link>
-          ))}
-        </nav>
-      </div>
+      </main>
     </DataCtx.Provider>
+  );
+}
+
+/* ---------------- Theme ---------------- */
+
+type Theme = "auto" | "light" | "dark";
+const NEXT_THEME: Record<Theme, Theme> = { auto: "light", light: "dark", dark: "auto" };
+
+/** Masthead button cycling Auto (follow the phone) → Light → Dark, remembered on this device. */
+function ThemeToggle() {
+  const [theme, setTheme] = useState<Theme>("auto");
+  useEffect(() => {
+    try {
+      const t = localStorage.getItem("tt-theme");
+      if (t === "light" || t === "dark") setTheme(t);
+    } catch {}
+  }, []);
+  const pick = (t: Theme) => {
+    setTheme(t);
+    if (t === "auto") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = t;
+    try {
+      if (t === "auto") localStorage.removeItem("tt-theme");
+      else localStorage.setItem("tt-theme", t);
+    } catch {}
+  };
+  const icon = theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐";
+  const label = theme === "auto" ? "Auto" : theme === "light" ? "Light" : "Dark";
+  return (
+    <button className="themeBtn" onClick={() => pick(NEXT_THEME[theme])} aria-label={`Theme: ${label}. Tap to change.`} title="Theme: Auto follows your phone">
+      <span aria-hidden>{icon}</span>{label}
+    </button>
   );
 }
 
@@ -173,7 +212,7 @@ export function useGuests() {
 
 /** Last-5 form dots. */
 export function Form({ form }: { form: ("W" | "D" | "L")[] }) {
-  return <div className="form" title="Last 5 matches">{form.map((f, j) => <i key={j} className={f} />)}</div>;
+  return <div className="form" title="Last 5 matches">{form.map((f, j) => <i key={j} className={f}>{f}</i>)}</div>;
 }
 
 export const pct = (x: number) => Math.round(x * 100);

@@ -74,7 +74,7 @@ export default function HistoryPage() {
                     <span className="when">{dayLabel(s.date)}</span>
                     <span className="badge">{FORMAT_LABEL[s.format]}</span>
                   </div>
-                  <ul className="results">
+                  <ul className="results fixtures">
                     {s.matches.map((m, k) => (
                       <li key={k}>
                         <span className={m.sa > m.sb ? "win" : ""}>{label(m.a)}</span>
