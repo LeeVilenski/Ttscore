@@ -14,4 +14,4 @@ Score tracker for lunchtime table tennis. Next.js on Vercel, results stored as o
 
 Without the token (local dev) results are kept in `.data.json`.
 
-Live at https://ttscore-lunch.vercel.app
+Live at https://memttscore.vercel.app
