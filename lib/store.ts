@@ -1,5 +1,26 @@
 import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
-import type { Data } from "./types";
+import type { Data, Match, Session } from "./types";
+
+type OldGame = { a: string[]; b: string[]; w: "a" | "b"; bagel?: boolean };
+
+/** Convert sessions saved by the first version (one entry per game) into final scores. */
+function migrate(data: Data): Data {
+  data.sessions = data.sessions.map((s) => {
+    const old = (s as Session & { games?: OldGame[] }).games;
+    if (s.matches || !old) return s;
+    const byKey = new Map<string, Match>();
+    for (const g of old) {
+      const key = `${g.a.join("+")}|${g.b.join("+")}`;
+      const m = byKey.get(key) ?? { a: g.a, b: g.b, sa: 0, sb: 0 };
+      if (g.w === "a") { m.sa++; if (g.bagel) m.ba = (m.ba ?? 0) + 1; }
+      else { m.sb++; if (g.bagel) m.bb = (m.bb ?? 0) + 1; }
+      byKey.set(key, m);
+    }
+    const { games: _drop, ...rest } = s as Session & { games?: OldGame[] };
+    return { ...rest, matches: [...byKey.values()] };
+  });
+  return data;
+}
 
 const PATH = "lunchtime-tt/data.json";
 
@@ -21,12 +42,12 @@ export async function readData(): Promise<{ data: Data; etag?: string }> {
   if (LOCAL) {
     const fs = await import("node:fs/promises");
     const text = await fs.readFile(LOCAL_FILE, "utf8").catch(() => null);
-    return { data: text ? (JSON.parse(text) as Data) : structuredClone(SEED) };
+    return { data: text ? migrate(JSON.parse(text) as Data) : structuredClone(SEED) };
   }
   const res = await get(PATH, { access: "private", useCache: false });
   if (!res || res.statusCode !== 200) return { data: structuredClone(SEED) };
   const text = await new Response(res.stream).text();
-  return { data: JSON.parse(text) as Data, etag: res.blob.etag };
+  return { data: migrate(JSON.parse(text) as Data), etag: res.blob.etag };
 }
 
 /** Read-modify-write with an ETag check, retried if someone else saved at the same moment. */
