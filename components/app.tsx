@@ -90,14 +90,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     <DataCtx.Provider value={{ data, name, color, call, error, setError, flash, periods, guests, setGuests }}>
       <div className="wrap">
         <header className="top">
-          <h1>Lunchtime <span>TT</span></h1>
-          <span className="muted small">{toast || (data ? `${data.sessions.length} sessions` : "Loading…")}</span>
+          <h1><Link href="/table"><i className="ball" aria-hidden />Lunchtime <span>TT</span></Link></h1>
+          <span className={toast ? "toast" : "muted small"}>{toast || (data ? `${data.sessions.length} sessions` : "Loading…")}</span>
         </header>
         {error && <div className="err">{error}</div>}
         {data && children}
         <nav className="tabs">
           {tabs.map((t) => (
-            <Link key={t.href} href={t.href} className={active(t.href) ? "on" : ""}>{t.label}</Link>
+            <Link key={t.href} href={t.href} className={`${active(t.href) ? "on" : ""} ${t.href === "/" ? "add" : ""}`}>{t.label}</Link>
           ))}
         </nav>
       </div>
