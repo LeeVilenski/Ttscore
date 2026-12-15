@@ -15,6 +15,7 @@ export default function HistoryPage() {
   const router = useRouter();
   const [confirm, setConfirm] = useState<string | null>(null);
   const [who, setWho] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; date: string } | null>(null);
 
   // ?player=ed arrives from a player's page.
   useEffect(() => {
@@ -39,6 +40,13 @@ export default function HistoryPage() {
   const del = async (s: Session) => {
     try { await call("DELETE", `/api/sessions/${s.id}`); } catch (e) { setError((e as Error).message); }
     setConfirm(null);
+  };
+  const saveDate = async () => {
+    if (!editing) return;
+    try {
+      await call("PATCH", `/api/sessions/${editing.id}`, { date: editing.date });
+      setEditing(null);
+    } catch (e) { setError((e as Error).message); }
   };
   const openWeek = (start: string) => {
     periods.set("table", { period: "week", start });
@@ -92,8 +100,16 @@ export default function HistoryPage() {
                     </div>
                   )}
                   <div className="row spread" style={{ marginTop: 6 }}>
-                    <span />
-                    {confirm === s.id ? (
+                    {editing?.id === s.id ? (
+                      <span className="row">
+                        <input type="date" className="date" value={editing.date} onChange={(e) => setEditing({ id: s.id, date: e.target.value })} />
+                        <button className="link small" onClick={() => setEditing(null)}>Cancel</button>
+                        <button className="btn primary small" disabled={!editing.date || editing.date === s.date} onClick={saveDate}>Save</button>
+                      </span>
+                    ) : (
+                      <button className="link small" onClick={() => { setConfirm(null); setEditing({ id: s.id, date: s.date }); }}>Change date</button>
+                    )}
+                    {editing?.id === s.id ? <span /> : confirm === s.id ? (
                       <span>
                         <button className="link small" onClick={() => setConfirm(null)}>Cancel</button>
                         <button className="btn primary small" onClick={() => del(s)}>Delete</button>
